@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { trackEvent, tripProperties } from "../analytics/pendo";
 import { tripsApi, type NewTrip } from "../api/trips";
 import { TripForm } from "../components/TripForm";
 
@@ -11,7 +12,13 @@ export function NewTripPage() {
   const createTrip = async (trip: NewTrip) => {
     try {
       setError(null);
-      await tripsApi.create(trip);
+      const created = await tripsApi.create(trip);
+      // Pendo Track Event: the API saved the new trip.
+      trackEvent("trip_created", {
+        tripId: created.id,
+        destination: created.destination.slice(0, 100),
+        ...tripProperties(created),
+      });
       navigate("/trips");
     } catch (e) {
       setError((e as Error).message);
